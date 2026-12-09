@@ -233,7 +233,15 @@ struct ContentView: View {
                         withAnimation(.easeInOut) {
                             route = .categories_view
                         }
+                    },
+                    onEdit: { task in
+
+                        selectedTask = task
+                        route = .tasks_edit
+
                     }
+                    
+                    
                     
                 )
                 

@@ -46,6 +46,10 @@ struct TaskEditView: View {
                     print(error)
                 }
             }
+            
+            Button("Go back") {
+                onBack()
+            }
 
         }
         .navigationTitle("Edit Task")
