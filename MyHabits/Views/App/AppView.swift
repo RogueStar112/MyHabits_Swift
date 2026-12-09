@@ -11,9 +11,10 @@ struct AppView: View {
     let onCategories: () -> Void
     let onCategoriesView: () -> Void
     
-//    @Query private var categories: [TaskCategory]
-//    @State private var categoryName = ""
-//    @State private var categoryColor = Color.blue
+    @Query private var categories: [TaskCategory]
+    @Environment(\.modelContext) private var modelContext
+    @State private var categoryName = ""
+    @State private var categoryColor = Color.blue
     
     var body: some View {
         VStack() {
@@ -24,15 +25,56 @@ struct AppView: View {
             VStack {
                 HStack {
                     Text("CATEGORIES")
-                        .padding(20)
+                        .padding(10)
                         .font(.largeTitle)
                         .bold()
 
                     Spacer()
                 }
                 
-                HStack {
-                    
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack() {
+                        ForEach(categories) { category in
+
+                            HStack(spacing: 0) {
+
+                                Text(category.name)
+                                    .font(.headline)
+                                
+                                Spacer()
+                                
+                                Button(role: .destructive) {
+                                    modelContext.delete(category)
+                                } label: {
+                                    Image(systemName: "trash")
+                                }
+                                
+//                                Spacer()
+//
+//                                HStack {
+////                                    Button {
+////                                        // Edit category
+////                                    } label: {
+////                                        Label("Edit", systemImage: "pencil")
+////                                    }
+//                                    Spacer()
+//
+//                                    Spacer()
+//
+//                                    Button(role: .destructive) {
+//                                        modelContext.delete(category)
+//                                    } label: {
+//                                        Image(systemName: "trash")
+//                                    }
+//                                }
+                            }
+                            .padding()
+                            .frame(width: 160, height: 120)
+                            .background(Color(hex: category.colorHex).opacity(0.8))
+                            .clipShape(RoundedRectangle(cornerRadius: 10))
+                        }
+                    }
+                    .padding(.horizontal)
                 }
 
                 HStack(spacing: 5) {

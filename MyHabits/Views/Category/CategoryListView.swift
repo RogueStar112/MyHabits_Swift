@@ -12,8 +12,8 @@ struct CategoryListView: View {
         List(categories) { category in
             HStack {
                 Text(category.name)
-                Text(category.colorHex)
-                Color(hex: category.colorHex)
+            //                Text(category.colorHex)
+            //                Color(hex: category.colorHex)
             }
             .swipeActions(edge: .trailing) {
 
