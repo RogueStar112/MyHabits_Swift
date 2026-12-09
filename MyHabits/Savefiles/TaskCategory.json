@@ -1,0 +1,29 @@
+[{
+    "id": 1,
+    "name": "Domestic",
+    "color": "cyan"
+    
+    
+    
+},
+    
+    {
+        "id": 2,
+        "name": "Self-Care",
+        "color": "orange"
+    },
+    
+    {
+        "id": 3,
+        "name": "Budgeting",
+        "color": "green"
+    },
+
+    {
+        "id": 4,
+        "name": "Travel",
+        "color": "yellow"
+    },
+
+]
+

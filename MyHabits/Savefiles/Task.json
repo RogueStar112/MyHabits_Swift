@@ -1,0 +1,58 @@
+[
+    {
+        "id": 1,
+        "categoryId": 1,
+        "name": "Clean dishes"
+    },
+
+    {
+        "id": 2,
+        "categoryId": 2,
+        "name": "Take shower"
+    },
+    
+    
+    {
+        "id": 3,
+        "categoryId": 2,
+        "name": "Brush teeth"
+    },
+    
+    {
+        "id": 4,
+        "categoryId": 2,
+        "name": "Wash hands"
+    },
+    
+    {
+        "id": 5,
+        "categoryId": 2,
+        "name": "Drink water"
+    },
+    
+    {
+        "id": 6,
+        "categoryId": 3,
+        "name": "Create weekly budget"
+    },
+    
+    {
+        "id": 7,
+        "categoryId": 4,
+        "name": "Check car fuel"
+    },
+    
+    {
+        "id": 8,
+        "categoryId": 4,
+        "name": "Plan journey"
+    },
+    
+    {
+        "id": 9,
+        "categoryId": 2,
+        "name": "Floss teeth"
+    },
+    
+    
+]

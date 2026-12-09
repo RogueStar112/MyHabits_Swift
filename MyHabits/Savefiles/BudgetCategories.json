@@ -1,0 +1,25 @@
+
+let exercises = [
+    Exercise(
+        name: "Walking in place",
+        duration: 20,
+        repetitions: 1
+    ),
+    Exercise(
+        name: "Jumping jacks",
+        duration: 30,
+        repetitions: 2
+    )
+]
+
+do {
+    try JSONFileManager.save(
+        exercises,
+        to: "exercises.json"
+    )
+
+    print("Exercises saved!")
+
+} catch {
+    print("Error saving: \(error)")
+}
