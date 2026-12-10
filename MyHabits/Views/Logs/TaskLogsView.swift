@@ -34,22 +34,23 @@ struct TaskLogsView: View {
         }
     }
     
-    private func taskCreationDate(_ task: Task) -> Date? {
+    private func isScheduled(_ task: Task, on day: Date) -> Bool {
 
-        taskLogs
-            .filter { $0.task?.id == task.id }
-            .map { $0.createdAt }
-            .min()
-    }
-    
-    private func taskExisted(_ task: Task, on day: Date) -> Bool {
+        taskLogs.contains { log in
 
-        guard let creationDate = taskCreationDate(task) else {
-            return false
+            guard log.task?.id == task.id else {
+                return false
+            }
+
+            let logDate = calendar.startOfDay(for: log.dateCompleted)
+            let createdDate = calendar.startOfDay(for: log.createdAt)
+            let selectedDate = calendar.startOfDay(for: day)
+            let today = calendar.startOfDay(for: .now)
+
+            return logDate == selectedDate &&
+                   logDate > today &&
+                   createdDate < logDate
         }
-
-        return calendar.startOfDay(for: day) >=
-               calendar.startOfDay(for: creationDate)
     }
 
     // MARK: - Grid Configuration
@@ -64,7 +65,15 @@ struct TaskLogsView: View {
 
     private func isCompleted(_ task: Task, on day: Date) -> Bool {
 
-        taskLogs.contains { log in
+        let today = calendar.startOfDay(for: .now)
+        let selectedDate = calendar.startOfDay(for: day)
+
+        guard selectedDate <= today else {
+            return false
+        }
+
+        return taskLogs.contains { log in
+
             log.task?.id == task.id &&
             calendar.isDate(
                 log.dateCompleted,
@@ -155,26 +164,26 @@ struct TaskLogsView: View {
 
                                 ForEach(days, id: \.self) { day in
 
+                                    let scheduled = isScheduled(task, on: day)
                                     let completed = isCompleted(task, on: day)
-                                    let existed = taskExisted(task, on: day)
 
-                                    let icon = completed
-                                        ? "checkmark"
-                                        : existed
-                                            ? "xmark"
-                                            : "hourglass"
+                                    let icon = scheduled
+                                        ? "hourglass"
+                                        : completed
+                                            ? "checkmark"
+                                            : "xmark"
 
-                                    let iconColor: Color = completed
-                                        ? .green
-                                        : existed
-                                            ? .red
-                                            : .orange
+                                    let iconColor: Color = scheduled
+                                        ? .orange
+                                        : completed
+                                            ? .green
+                                            : .red
 
-                                    let backgroundColor: Color = completed
-                                        ? Color.green.opacity(0.12)
-                                        : existed
-                                            ? Color.red.opacity(0.12)
-                                            : Color.orange.opacity(0.12)
+                                    let backgroundColor: Color = scheduled
+                                        ? Color.orange.opacity(0.12)
+                                        : completed
+                                            ? Color.green.opacity(0.12)
+                                            : Color.red.opacity(0.12)
 
                                     Image(systemName: icon)
                                         .font(.system(size: 13, weight: .bold))

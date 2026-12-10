@@ -75,9 +75,9 @@ struct AppView: View {
     
     var body: some View {
         VStack() {
-            Text("MAIN MENU")
-                .font(.largeTitle)
-                .bold()
+//            Text("MAIN MENU")
+//                .font(.largeTitle)
+//                .bold()
             
             // Relative day
             Text(relativeDay)
