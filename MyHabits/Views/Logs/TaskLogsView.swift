@@ -10,38 +10,79 @@ struct TaskLogsView: View {
     private var taskLogs: [TaskLog]
 
     let tasks: [Task]
-    
-
-    // MARK: - Date Configuration
-
     let days: [Date]
     
-    
+    private var sortedTasks: [Task] {
+
+        tasks.sorted { first, second in
+
+            let firstCompleted = days.contains { day in
+                isCompleted(first, on: day)
+            }
+
+            let secondCompleted = days.contains { day in
+                isCompleted(second, on: day)
+            }
+
+            // Completed tasks appear first
+            if firstCompleted != secondCompleted {
+                return firstCompleted
+            }
+
+            // Alphabetical order within each group
+            return first.name.localizedStandardCompare(second.name) == .orderedAscending
+        }
+    }
+
+    // MARK: - Grid Configuration
+
+    private let taskColumnWidth: CGFloat = 150
+    private let dayColumnWidth: CGFloat = 65
+    private let rowHeight: CGFloat = 40
+
+    private let calendar = Calendar.current
+
+    // MARK: - Completion Check
+
+    private func isCompleted(_ task: Task, on day: Date) -> Bool {
+
+        taskLogs.contains { log in
+            log.task?.id == task.id &&
+            calendar.isDate(
+                log.dateCompleted,
+                inSameDayAs: day
+            )
+        }
+    }
 
     // MARK: - View
 
     var body: some View {
 
         VStack(alignment: .leading, spacing: 15) {
-//
-//            Text("TASK HISTORY")
-//                .font(.largeTitle)
-//                .bold()
-//                .padding(.horizontal)
 
             ScrollView(.vertical) {
 
                 ScrollView(.horizontal, showsIndicators: true) {
 
-                    VStack(spacing: 10) {
+                    Grid(
+                        alignment: .leading,
+                        horizontalSpacing: 8,
+                        verticalSpacing: 8
+                    ) {
 
-                        // MARK: - Date Headers
+                        // MARK: - Header Row
 
-                        HStack(spacing: 8) {
+                        GridRow {
 
                             Text("TASK")
-                                .frame(width: 150, alignment: .leading)
+                                .font(.caption)
                                 .fontWeight(.bold)
+                                .frame(
+                                    width: taskColumnWidth,
+                                    height: 45,
+                                    alignment: .leading
+                                )
 
                             ForEach(days, id: \.self) { day in
 
@@ -57,86 +98,74 @@ struct TaskLogsView: View {
                                 }
                                 .font(.caption)
                                 .fontWeight(.bold)
-                                .frame(width: 65)
+                                .frame(
+                                    width: dayColumnWidth,
+                                    height: 45
+                                )
                             }
                         }
 
-                        Divider()
-
                         // MARK: - Task Rows
 
-//                        ForEach(tasks) { task in
+                        ForEach(sortedTasks) { task in
 
-                           
-                            HStack(alignment: .top, spacing: 8) {
+                            GridRow {
 
-                                // Fixed left column (Task names)
-                                VStack(spacing: 8) {
+                                // Task name
 
-                                    ForEach(tasks) { task in
+                                Text(task.name)
+                                    .font(.subheadline)
+                                    .fontWeight(.bold)
+                                    .foregroundStyle(.white)
+                                    .padding(.horizontal, 8)
+                                    .frame(
+                                        width: taskColumnWidth,
+                                        height: rowHeight,
+                                        alignment: .leading
+                                    )
+                                    .background(
+                                        Color(
+                                            hex: task.category?.colorHex
+                                                ?? "#808080"
+                                        ).opacity(0.8)
+                                    )
+                                    .clipShape(
+                                        RoundedRectangle(cornerRadius: 6)
+                                    )
 
-                                        Text(task.name)
-                                            .font(.subheadline)
-                                            .bold()
-                                            .frame(
-                                                width: 150,
-                                                height: 35,
-                                                alignment: .leading
-                                            )
-                                            .padding(.horizontal, 8)
-                                            .background(
-                                                Color(
-                                                    hex: task.category?.colorHex ?? "#808080"
-                                                ).opacity(0.8)
-                                            )
-                                            .foregroundStyle(.white)
-                                            .clipShape(
-                                                RoundedRectangle(cornerRadius: 6)
-                                            )
-                                    }
-                                }
+                                // Daily completion indicators
 
-                                // Horizontally scrolling daily completion columns
-                                ScrollView(.horizontal, showsIndicators: false) {
+                                ForEach(days, id: \.self) { day in
 
-                                    VStack(spacing: 8) {
+                                    let completed = isCompleted(
+                                        task,
+                                        on: day
+                                    )
 
-                                        ForEach(tasks) { task in
-
-                                            HStack(spacing: 8) {
-
-                                                ForEach(days, id: \.self) { day in
-
-                                                    let completed = taskLogs.contains { log in
-                                                        log.task?.id == task.id &&
-                                                        Calendar.current.isDate(
-                                                            log.dateCompleted,
-                                                            inSameDayAs: day
-                                                        )
-                                                    }
-
-                                                    Text(completed ? "☑️" : "❌")
-                                                        .font(.system(size: 10, weight: .bold))
-                                                        .foregroundStyle(
-                                                            completed ? .green : .red
-                                                        )
-                                                        .frame(width: 65, height: 35)
-                                                        .background(
-                                                            completed
-                                                                ? Color.green.opacity(0.12)
-                                                                : Color.red.opacity(0.12)
-                                                        )
-                                                        .clipShape(
-                                                            RoundedRectangle(cornerRadius: 6)
-                                                        )
-                                                }
-                                            }
-                                        }
-                                    }
+                                    Image(
+                                        systemName: completed
+                                            ? "checkmark"
+                                            : "xmark"
+                                    )
+                                    .font(.system(size: 13, weight: .bold))
+                                    .foregroundStyle(
+                                        completed ? .green : .red
+                                    )
+                                    .frame(
+                                        width: dayColumnWidth,
+                                        height: rowHeight
+                                    )
+                                    .background(
+                                        completed
+                                            ? Color.green.opacity(0.12)
+                                            : Color.red.opacity(0.12)
+                                    )
+                                    .clipShape(
+                                        RoundedRectangle(cornerRadius: 6)
+                                    )
                                 }
                             }
-
-                        
+                        }
                     }
                     .padding()
                 }
