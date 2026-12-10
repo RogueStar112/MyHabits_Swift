@@ -33,6 +33,24 @@ struct TaskLogsView: View {
             return first.name.localizedStandardCompare(second.name) == .orderedAscending
         }
     }
+    
+    private func taskCreationDate(_ task: Task) -> Date? {
+
+        taskLogs
+            .filter { $0.task?.id == task.id }
+            .map { $0.createdAt }
+            .min()
+    }
+    
+    private func taskExisted(_ task: Task, on day: Date) -> Bool {
+
+        guard let creationDate = taskCreationDate(task) else {
+            return false
+        }
+
+        return calendar.startOfDay(for: day) >=
+               calendar.startOfDay(for: creationDate)
+    }
 
     // MARK: - Grid Configuration
 
@@ -137,32 +155,38 @@ struct TaskLogsView: View {
 
                                 ForEach(days, id: \.self) { day in
 
-                                    let completed = isCompleted(
-                                        task,
-                                        on: day
-                                    )
+                                    let completed = isCompleted(task, on: day)
+                                    let existed = taskExisted(task, on: day)
 
-                                    Image(
-                                        systemName: completed
-                                            ? "checkmark"
-                                            : "xmark"
-                                    )
-                                    .font(.system(size: 13, weight: .bold))
-                                    .foregroundStyle(
-                                        completed ? .green : .red
-                                    )
-                                    .frame(
-                                        width: dayColumnWidth,
-                                        height: rowHeight
-                                    )
-                                    .background(
-                                        completed
-                                            ? Color.green.opacity(0.12)
-                                            : Color.red.opacity(0.12)
-                                    )
-                                    .clipShape(
-                                        RoundedRectangle(cornerRadius: 6)
-                                    )
+                                    let icon = completed
+                                        ? "checkmark"
+                                        : existed
+                                            ? "xmark"
+                                            : "hourglass"
+
+                                    let iconColor: Color = completed
+                                        ? .green
+                                        : existed
+                                            ? .red
+                                            : .orange
+
+                                    let backgroundColor: Color = completed
+                                        ? Color.green.opacity(0.12)
+                                        : existed
+                                            ? Color.red.opacity(0.12)
+                                            : Color.orange.opacity(0.12)
+
+                                    Image(systemName: icon)
+                                        .font(.system(size: 13, weight: .bold))
+                                        .foregroundStyle(iconColor)
+                                        .frame(
+                                            width: dayColumnWidth,
+                                            height: rowHeight
+                                        )
+                                        .background(backgroundColor)
+                                        .clipShape(
+                                            RoundedRectangle(cornerRadius: 6)
+                                        )
                                 }
                             }
                         }
