@@ -251,13 +251,15 @@ struct ContentView: View {
 
                 AppTaskView(
                     onApp: {
-                        route = .app
+                        withAnimation(.easeInOut) {
+                            route = .app
+                        }
                     },
                     onEdit: { task in
-
-                        selectedTask = task
-                        route = .tasks_edit
-
+                        withAnimation(.easeInOut) {
+                            selectedTask = task
+                            route = .tasks_edit
+                        }
                     }
                 )
                 
@@ -270,7 +272,9 @@ struct ContentView: View {
                     TaskEditView(
                         task: selectedTask,
                         onBack: {
-                            route = .tasks
+                            withAnimation(.easeInOut) {
+                                route = .app
+                            }
                         }
                     )
 

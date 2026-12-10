@@ -10,33 +10,24 @@ struct TaskLogsView: View {
     private var taskLogs: [TaskLog]
 
     let tasks: [Task]
+    
 
     // MARK: - Date Configuration
 
-    private var days: [Date] {
-
-        let calendar = Calendar.current
-        let today = calendar.startOfDay(for: Date())
-
-        return (-6...0).compactMap { offset in
-            calendar.date(
-                byAdding: .day,
-                value: offset,
-                to: today
-            )
-        }
-    }
+    let days: [Date]
+    
+    
 
     // MARK: - View
 
     var body: some View {
 
         VStack(alignment: .leading, spacing: 15) {
-
-            Text("TASK HISTORY")
-                .font(.largeTitle)
-                .bold()
-                .padding(.horizontal)
+//
+//            Text("TASK HISTORY")
+//                .font(.largeTitle)
+//                .bold()
+//                .padding(.horizontal)
 
             ScrollView(.vertical) {
 
@@ -74,60 +65,78 @@ struct TaskLogsView: View {
 
                         // MARK: - Task Rows
 
-                        ForEach(tasks) { task in
+//                        ForEach(tasks) { task in
 
-                            HStack(spacing: 8) {
+                           
+                            HStack(alignment: .top, spacing: 8) {
 
-                                // Task name
-                                Text(task.name)
-                                    .font(.subheadline)
-                                    .bold()
-                                    .frame(
-                                        width: 150,
-                                        alignment: .leading
-                                    )
-                                    .padding(8)
-                                    .background(
-                                        Color(
-                                            hex: task.category?.colorHex
-                                                ?? "#808080"
-                                        ).opacity(0.8)
-                                    )
-                                    .foregroundStyle(.white)
-                                    .clipShape(
-                                        RoundedRectangle(cornerRadius: 6)
-                                    )
+                                // Fixed left column (Task names)
+                                VStack(spacing: 8) {
 
-                                // Daily completion status
-                                ForEach(days, id: \.self) { day in
+                                    ForEach(tasks) { task in
 
-                                    let completed = taskLogs.contains {
-                                        log in
-
-                                        log.task?.id == task.id &&
-                                        Calendar.current.isDate(
-                                            log.dateCompleted,
-                                            inSameDayAs: day
-                                        )
+                                        Text(task.name)
+                                            .font(.subheadline)
+                                            .bold()
+                                            .frame(
+                                                width: 150,
+                                                height: 35,
+                                                alignment: .leading
+                                            )
+                                            .padding(.horizontal, 8)
+                                            .background(
+                                                Color(
+                                                    hex: task.category?.colorHex ?? "#808080"
+                                                ).opacity(0.8)
+                                            )
+                                            .foregroundStyle(.white)
+                                            .clipShape(
+                                                RoundedRectangle(cornerRadius: 6)
+                                            )
                                     }
+                                }
 
-                                    Text(completed ? "TRUE" : "FALSE")
-                                        .font(.system(size: 10, weight: .bold))
-                                        .foregroundStyle(
-                                            completed ? .green : .red
-                                        )
-                                        .frame(width: 65, height: 35)
-                                        .background(
-                                            completed
-                                            ? Color.green.opacity(0.12)
-                                            : Color.red.opacity(0.12)
-                                        )
-                                        .clipShape(
-                                            RoundedRectangle(cornerRadius: 6)
-                                        )
+                                // Horizontally scrolling daily completion columns
+                                ScrollView(.horizontal, showsIndicators: false) {
+
+                                    VStack(spacing: 8) {
+
+                                        ForEach(tasks) { task in
+
+                                            HStack(spacing: 8) {
+
+                                                ForEach(days, id: \.self) { day in
+
+                                                    let completed = taskLogs.contains { log in
+                                                        log.task?.id == task.id &&
+                                                        Calendar.current.isDate(
+                                                            log.dateCompleted,
+                                                            inSameDayAs: day
+                                                        )
+                                                    }
+
+                                                    Text(completed ? "☑️" : "❌")
+                                                        .font(.system(size: 10, weight: .bold))
+                                                        .foregroundStyle(
+                                                            completed ? .green : .red
+                                                        )
+                                                        .frame(width: 65, height: 35)
+                                                        .background(
+                                                            completed
+                                                                ? Color.green.opacity(0.12)
+                                                                : Color.red.opacity(0.12)
+                                                        )
+                                                        .clipShape(
+                                                            RoundedRectangle(cornerRadius: 6)
+                                                        )
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
                             }
-                        }
+
+                        
                     }
                     .padding()
                 }

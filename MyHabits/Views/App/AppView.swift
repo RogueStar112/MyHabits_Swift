@@ -3,6 +3,7 @@ import SwiftUI
 import SwiftData
 import Playgrounds
 
+
 struct AppView: View {
     
     let onBack: () -> Void
@@ -18,19 +19,52 @@ struct AppView: View {
     
     private var days: [Date] {
 
-         let calendar = Calendar.current
-         let today = calendar.startOfDay(for: Date())
+        let calendar = Calendar.current
+        let selectedDate = calendar.startOfDay(for: selectedDay)
 
-         return (-6...0).compactMap { offset in
-             calendar.date(
-                 byAdding: .day,
-                 value: offset,
-                 to: today
-             )
-         }
-     }
+        return (0...6).compactMap { offset in
+            calendar.date(
+                byAdding: .day,
+                value: offset,
+                to: selectedDate
+            )
+        }
+    }
     
+    @State private var selectedDay = Date()
+
+    private var relativeDay: String {
+
+        let calendar = Calendar.current
+
+        if calendar.isDateInToday(selectedDay) {
+            return "Today"
+        } else if calendar.isDateInYesterday(selectedDay) {
+            return "Yesterday"
+        } else if calendar.isDateInTomorrow(selectedDay) {
+            return "Tomorrow"
+        } else {
+            return selectedDay.formatted(
+                .dateTime.weekday(.wide)
+            )
+        }
+    }
+
+    private var selectedDayDisplay: String {
+        selectedDay.formatted(
+            Date.FormatStyle()
+                .weekday(.abbreviated)
+                .day()
+                .month(.abbreviated)
+                .locale(Locale(identifier: "en_GB"))
+        )
+    }
     
+//    var selectedDayOfTheWeekDisplay = selectedDay.formatted(
+//        
+        
+    
+
     @Environment(\.modelContext) private var modelContext
     @State private var categoryName = ""
     @State private var categoryColor = Color.blue
@@ -45,15 +79,71 @@ struct AppView: View {
                 .font(.largeTitle)
                 .bold()
             
-            VStack {
-                HStack {
-                    Text("CATEGORIES")
-                        .padding(10)
-                        .font(.largeTitle)
-                        .bold()
+            // Relative day
+            Text(relativeDay)
+                .font(.headline)
+                .fontWeight(.bold)
+
+            
+            // Date navigation
+                HStack(spacing: 16) {
+
+                    // Previous day
+                    Button {
+                        if let date = Calendar.current.date(
+                            byAdding: .day,
+                            value: -1,
+                            to: selectedDay
+                        ) {
+                            selectedDay = date
+                        }
+                    } label: {
+                        Image(systemName: "chevron.left")
+                            .font(.system(size: 14, weight: .bold))
+                    }
 
                     Spacer()
+
+                    // Selected date
+                    DatePicker(
+                        "",
+                        selection: $selectedDay,
+                        displayedComponents: .date
+                    )
+                    .labelsHidden()
+                    .datePickerStyle(.compact)
+
+                    Spacer()
+
+                    // Next day
+                    Button {
+                        if let date = Calendar.current.date(
+                            byAdding: .day,
+                            value: 1,
+                            to: selectedDay
+                        ) {
+                            selectedDay = date
+                        }
+                    } label: {
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 14, weight: .bold))
+                    }
                 }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .frame(maxWidth: .infinity)
+                .background(Color.gray.opacity(0.1))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+            
+            VStack {
+//                HStack {
+//                    Text("CATEGORIES")
+//                        .padding(10)
+//                        .font(.largeTitle)
+//                        .bold()
+//
+//                    Spacer()
+//                }
                 
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack() {
@@ -74,7 +164,7 @@ struct AppView: View {
                             
                             }
                             .padding()
-                            .frame(width: 160, height: 120)
+                            .frame(width: 160, height: 40)
                             .background(Color(hex: category.colorHex).opacity(0.8))
                             .clipShape(RoundedRectangle(cornerRadius: 10))
                         }
@@ -82,27 +172,27 @@ struct AppView: View {
                     .padding(.horizontal)
                 }
 
-//                HStack(spacing: 15) {
-//
-//                    Button("Create Category") {
-//                        onCategories()
-//                    }
-//                    .frame(maxWidth: .infinity)
-//                    .frame(height: 44)
-//                    .background(Color(red: 0, green: 0, blue: 0.5))
-//                    .foregroundStyle(.white)
-//                    .cornerRadius(5)
-//
-//                    Button("View Category") {
-//                        onCategoriesView()
-//                    }
-//                    .frame(maxWidth: .infinity)
-//                    .frame(height: 44)
-//                    .background(Color(red: 0, green: 0, blue: 0.5))
-//                    .foregroundStyle(.white)
-//                    .cornerRadius(5)
-//                }
-//                .padding(.horizontal, 5)
+                HStack(spacing: 15) {
+
+                    Button("Create Category") {
+                        onCategories()
+                    }
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 44)
+                    .background(Color(red: 0, green: 0, blue: 0.5))
+                    .foregroundStyle(.white)
+                    .cornerRadius(5)
+
+                    Button("View Category") {
+                        onCategoriesView()
+                    }
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 44)
+                    .background(Color(red: 0, green: 0, blue: 0.5))
+                    .foregroundStyle(.white)
+                    .cornerRadius(5)
+                }
+                .padding(.horizontal, 5)
             }
             
             
@@ -140,7 +230,7 @@ struct AppView: View {
 //                    .padding(.horizontal)
 //                }
                 
-                TaskLogsView(tasks: tasks)
+                TaskLogsView(tasks: tasks, days: days)
                 
                 VStack(spacing: 15) {
 
@@ -223,40 +313,40 @@ struct AppView: View {
                             .padding(.horizontal)
                         }
                 
-//                HStack(spacing: 15) {
-//                    
-//                    Button("Create Tasks") {
-//                        onTasksCreate()
-//                    }
-//                    
-//                    .frame(maxWidth: .infinity)
-//                    .frame(height: 44)
-//                    .background(Color(red: 0, green: 0, blue: 0.5))
-//                    .foregroundStyle(.white)
-//                    .cornerRadius(5)
-//                    
-//                    
-//                    Button("Log Tasks") {
-//                        
-//                    }
-//                    .frame(maxWidth: .infinity)
-//                    .frame(height: 44)
-//                    .background(Color(red: 0, green: 0, blue: 0.5))
-//                    .foregroundStyle(.white)
-//                    .cornerRadius(5)
-//            
-//                    
-//                    Button("View Tasks") {
-//                        onTasks()
-//                    }
-//                    .frame(maxWidth: .infinity)
-//                    .frame(height: 44)
-//                    .background(Color(red: 0, green: 0, blue: 0.5))
-//                    .foregroundStyle(.white)
-//                    .cornerRadius(5)
-//                    
-//                    
-//                }
+                HStack(spacing: 15) {
+                    
+                    Button("Create Tasks") {
+                        onTasksCreate()
+                    }
+                    
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 44)
+                    .background(Color(red: 0, green: 0, blue: 0.5))
+                    .foregroundStyle(.white)
+                    .cornerRadius(5)
+                    
+                    
+                    Button("Log Tasks") {
+                        
+                    }
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 44)
+                    .background(Color(red: 0, green: 0, blue: 0.5))
+                    .foregroundStyle(.white)
+                    .cornerRadius(5)
+            
+                    
+                    Button("View Tasks") {
+                        onTasks()
+                    }
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 44)
+                    .background(Color(red: 0, green: 0, blue: 0.5))
+                    .foregroundStyle(.white)
+                    .cornerRadius(5)
+                    
+                    
+                }
                 .padding(.horizontal, 5)
             }
         
@@ -317,7 +407,7 @@ struct AppView: View {
               let log = TaskLog(
                   task: task,
                   notes: "",
-                  dateCompleted: Date()
+                  dateCompleted: selectedDay
               )
 
               modelContext.insert(log)
