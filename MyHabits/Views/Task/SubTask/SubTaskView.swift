@@ -1,26 +1,31 @@
 import SwiftUI
 import SwiftData
 
-struct SubTaskCreateView: View {
-    
-    
-    
+struct SubTaskView: View {
+
     @Environment(\.modelContext) private var context
 
-//    @Query(sort: \TaskCategory.name, order: .forward)
-//    private var categories: [TaskCategory]
     private var tasks: [Task]
 
     @State private var subtaskName = ""
-    @State private var selectedTask: TaskCategory?
+    @State private var selectedTask: Task?
 
     let onApp: () -> Void
+    let onSubTasksCreate: () -> Void
+
+    init(
+        tasks: [Task],
+        onApp: @escaping () -> Void,
+        onSubTasksCreate: @escaping () -> Void
+    ) {
+        self.tasks = tasks
+        self.onApp = onApp
+        self.onSubTasksCreate = onSubTasksCreate
+    }
 
     var body: some View {
 
         VStack(spacing: 16) {
-            
-            
 
             TextField("Subtask name", text: $subtaskName)
                 .textFieldStyle(.roundedBorder)
@@ -28,32 +33,28 @@ struct SubTaskCreateView: View {
             Picker("Task associated", selection: $selectedTask) {
 
                 Text("Uncategorised")
-                    .tag(nil as TaskCategory?)
+                    .tag(nil as Task?)
 
                 ForEach(tasks) { task in
-
                     Text(task.name)
                         .tag(task as Task?)
-
                 }
             }
             .pickerStyle(.menu)
 
             Button("Create Subtask") {
 
-                let task = SubTask(
+                let subtask = SubTask(
                     name: subtaskName,
-                    category: selectedTask
+                    task: selectedTask
                 )
 
-                context.insert(task)
+                context.insert(subtask)
 
                 do {
                     try context.save()
-
                     subtaskName = ""
                     selectedTask = nil
-
                 } catch {
                     print(error)
                 }
@@ -62,8 +63,6 @@ struct SubTaskCreateView: View {
             Button("Return to menu") {
                 onApp()
             }
-            
-            
         }
         .padding()
     }

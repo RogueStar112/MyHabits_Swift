@@ -12,6 +12,7 @@ struct AppView: View {
     let onCategories: () -> Void
     let onCategoriesView: () -> Void
     let onEdit: (Task) -> Void
+    let onSubTasksCreate: () -> Void
     
     @Query private var categories: [TaskCategory]
     @Query private var tasks: [Task]
@@ -241,6 +242,15 @@ struct AppView: View {
                     
                     
                 }
+                
+                Button("Create Subtasks") {
+                    onSubTasksCreate()
+                }
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 44)
+                    .background(Color(red: 0, green: 0, blue: 0.5))
+                    .foregroundStyle(.white)
+                    .cornerRadius(5)
                 .padding(.horizontal, 5)
             }
         

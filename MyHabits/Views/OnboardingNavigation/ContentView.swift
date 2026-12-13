@@ -16,6 +16,8 @@ enum AppRoute {
     
     case categories
     case categories_view
+    
+    case subtasks_create
 }
 
 // MARK: - Onboarding Data
@@ -234,14 +236,21 @@ struct ContentView: View {
                             route = .categories_view
                         }
                     },
+                    
                     onEdit: { task in
 
                         selectedTask = task
                         route = .tasks_edit
 
-                    }
+                    },
                     
-                    
+                    onSubTasksCreate: {
+                        
+                        withAnimation(.easeInOut) {
+                            route = .subtasks_create
+                        }
+                        
+                    },
                     
                 )
                 
@@ -317,7 +326,15 @@ struct ContentView: View {
                 )
                 
                 
-          
+            case .subtasks_create:
+
+                SubTaskView(
+                    onApp: {
+                        withAnimation(.easeInOut) {
+                            route = .app
+                        }
+                    }
+                )
                 
             }
                 
@@ -326,6 +343,7 @@ struct ContentView: View {
         }
             
         }
+
 
 
 
