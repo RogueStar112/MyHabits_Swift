@@ -17,6 +17,8 @@ struct AppView: View {
     @Query private var tasks: [Task]
     @Query private var taskslogs: [TaskLog]
     
+    @State private var resetAlert = false
+    
     private var days: [Date] {
 
         let calendar = Calendar.current
@@ -200,118 +202,10 @@ struct AppView: View {
             // app arrangements
             VStack {
                 
-//                HStack {
-//                    Text("TASKS")
-//                        .padding(20)
-//                        .font(.largeTitle)
-//                        .bold()
-//
-//                    Spacer()
-//                }
                 
-//                ScrollView(.horizontal, showsIndicators: false) {
-//                    HStack(spacing: 10) {
-//
-//                        ForEach(tasks) { task in
-//
-//                            HStack {
-//                                Text(task.name)
-//                                    .foregroundStyle(.white)
-//                            }
-//                            .padding()
-//                            .frame(width: 160, height: 120)
-//                            .background(
-//                                Color(hex: task.category?.colorHex ?? "#808080")
-//                                    .opacity(0.8)
-//                            )
-//                            .clipShape(RoundedRectangle(cornerRadius: 10))
-//                        }
-//                    }
-//                    .padding(.horizontal)
-//                }
                 
                 TaskLogsView(tasks: tasks, days: days)
                 
-                VStack(spacing: 15) {
-
-                            // MARK: - Task List
-
-                            ScrollView(.vertical, showsIndicators: true) {
-
-                                VStack(spacing: 10) {
-
-                                    ForEach(tasks) { task in
-
-                                        HStack(spacing: 12) {
-
-                                            // Completion checkbox
-                                            Button {
-                                                toggleTask(task)
-                                            } label: {
-
-                                                Image(
-                                                    systemName: selectedTasks.contains(task.id)
-                                                    ? "checkmark.circle.fill"
-                                                    : "circle"
-                                                )
-                                                .font(.title2)
-                                                .foregroundStyle(.white)
-                                            }
-
-                                            // Task name
-                                            Text(task.name)
-                                                .font(.headline)
-                                                .foregroundStyle(.white)
-
-                                            Spacer()
-
-                                            // Edit button
-                                            Button {
-                                                onEdit(task)
-                                            } label: {
-                                                Image(systemName: "pencil")
-                                                    .foregroundStyle(.white)
-                                            }
-
-                                            // Delete button
-                                            Button(role: .destructive) {
-                                                deleteTask(task)
-                                            } label: {
-                                                Image(systemName: "trash")
-                                                    .foregroundStyle(.white)
-                                            }
-                                        }
-                                        .padding()
-                                        .frame(maxWidth: .infinity, minHeight: 65)
-                                        .background(
-                                            Color(
-                                                hex: task.category?.colorHex ?? "#808080"
-                                            ).opacity(0.8)
-                                        )
-                                        .clipShape(RoundedRectangle(cornerRadius: 10))
-                                    }
-                                }
-                                .padding(.horizontal)
-                            }
-
-                            // MARK: - Submit Button
-
-                            Button {
-                                submitTasks()
-                            } label: {
-
-                                Text("Submit Completed Tasks")
-                                    .fontWeight(.bold)
-                                    .frame(maxWidth: .infinity)
-                                    .frame(height: 50)
-                                    .background(.blue)
-                                    .foregroundStyle(.white)
-                                    .clipShape(RoundedRectangle(cornerRadius: 10))
-                            }
-                            .disabled(selectedTasks.isEmpty)
-                            .opacity(selectedTasks.isEmpty ? 0.5 : 1)
-                            .padding(.horizontal)
-                        }
                 
                 HStack(spacing: 15) {
                     
@@ -355,10 +249,35 @@ struct AppView: View {
                 
 //            Text("Copyright Azuritelakes")
             
-            Button("Back to Onboarding") {
-                onBack()
-            }
+            HStack {
+                
+                Spacer()
+                
+                Button("Back to Onboarding") {
+                    onBack()
+                }
+                
+                Spacer()
+           
             
+                Button("Reset Data", role: .destructive) {
+                    resetAlert = true
+                }
+                .alert("Are you sure you want to reset your data?",
+                       isPresented: $resetAlert) {
+
+                    Button("Reset Data", role: .destructive) {
+                        resetData()
+                    }
+
+                    Button("Cancel", role: .cancel) {}
+
+                } message: {
+                    Text("This will permanently delete all your data. There is no undo.")
+                }
+                
+                Spacer()
+            }
             
             
         }
@@ -415,6 +334,27 @@ struct AppView: View {
 
           selectedTasks.removeAll()
       }
+    
+    private func deleteAll<T: PersistentModel>(_ model: T.Type) {
+        do {
+            try modelContext.delete(model: model)
+        } catch {
+            print("Failed to delete \(model): \(error)")
+        }
+    }
+    
+    private func resetData() {
+
+        deleteAll(Task.self)
+        deleteAll(TaskCategory.self)
+        deleteAll(TaskLog.self)
+
+        do {
+            try modelContext.save()
+        } catch {
+            print("Failed to save reset: \(error)")
+        }
+    }
 
 }
 

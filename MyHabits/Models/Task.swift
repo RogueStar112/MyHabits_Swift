@@ -5,7 +5,7 @@ import SwiftData
 class Task {
     var id: UUID
     var name: String
-
+    
     var category: TaskCategory?
 
     init(

@@ -26,6 +26,7 @@ class TaskLog {
     var dateCompleted: Date
     var createdAt: Date
     var updatedAt: Date
+    var isScheduled: Bool?
 
     init(
         id: UUID = UUID(),
@@ -33,7 +34,8 @@ class TaskLog {
         notes: String,
         dateCompleted: Date,
         createdAt: Date = .now,
-        updatedAt: Date = .now
+        updatedAt: Date = .now,
+        isScheduled: Bool = false
     ) {
         self.id = id
         self.task = task
@@ -41,5 +43,6 @@ class TaskLog {
         self.dateCompleted = dateCompleted
         self.createdAt = createdAt
         self.updatedAt = updatedAt
+        self.isScheduled = isScheduled
     }
 }
