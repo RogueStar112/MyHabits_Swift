@@ -3,16 +3,23 @@ import SwiftData
 
 @Model
 class SubTask {
+
     var id: UUID
     var name: String
+
     var task: Task?
-    
+
+    @Relationship(
+        deleteRule: .cascade,
+        inverse: \SubTaskLog.subTask
+    )
+    var logs: [SubTaskLog] = []
+
     init(
-        id: UUID = UUID(),
         name: String,
         task: Task? = nil
     ) {
-        self.id = id
+        self.id = UUID()
         self.name = name
         self.task = task
     }

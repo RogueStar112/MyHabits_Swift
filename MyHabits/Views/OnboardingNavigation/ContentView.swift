@@ -1,5 +1,6 @@
 
 import SwiftUI
+import SwiftData
 import Playgrounds
 
 // MARK: - Application Navigation
@@ -86,7 +87,34 @@ struct OnboardingView: View {
             imgUrl: "MyHabits_Progress"
         )
     ]
+    
+    @Environment(\.modelContext) private var modelContext
+    
+    
+    private func deleteAll<T: PersistentModel>(_ model: T.Type) {
+        do {
+            try modelContext.delete(model: model)
+        } catch {
+            print("Failed to delete \(model): \(error)")
+        }
+    }
+    
+    private func resetData() {
 
+        deleteAll(SubTaskLog.self)
+        deleteAll(TaskLog.self)
+        deleteAll(SubTask.self)
+        deleteAll(Task.self)
+        deleteAll(TaskCategory.self)
+
+        do {
+            try modelContext.save()
+        } catch {
+            print("Failed to save reset: \(error)")
+        }
+    }
+    
+    
     @State private var selection = 0
 
     private func goToPage(_ index: Int) {
@@ -151,6 +179,7 @@ struct OnboardingView: View {
                 if selection == pages.count - 1 {
 
                     Button("Start") {
+//                        resetData()
                         onFinish()
                     }
                     .font(.headline)
@@ -184,6 +213,7 @@ struct ContentView: View {
     
     @State private var selectedTask: Task?
     @State private var route: AppRoute = .onboarding
+    @Query private var tasks: [Task]
 
     var body: some View {
 
@@ -329,7 +359,13 @@ struct ContentView: View {
             case .subtasks_create:
 
                 SubTaskView(
+                    tasks: tasks,
                     onApp: {
+                        withAnimation(.easeInOut) {
+                            route = .app
+                        }
+                    },
+                    onSubTasksCreate: {
                         withAnimation(.easeInOut) {
                             route = .app
                         }
@@ -352,8 +388,8 @@ struct ContentView: View {
 
 #Preview {
     ContentView()
+    
 }
 
 #Playground {
-    _ = 1 + 2
 }

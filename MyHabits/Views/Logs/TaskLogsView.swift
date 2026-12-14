@@ -11,27 +11,36 @@ struct TaskLogsView: View {
     @Query(sort: \TaskLog.dateCompleted, order: .reverse)
     private var taskLogs: [TaskLog]
 
+    @Query(sort: \SubTaskLog.dateCompleted, order: .reverse)
+    private var subTaskLogs: [SubTaskLog]
+
     let tasks: [Task]
     let days: [Date]
 
-    // MARK: - Cell Selection
+    // MARK: - Selection Models
 
-    private struct TaskDaySelection: Hashable {
-        let taskID: UUID
+    private enum LogItem: Hashable {
+        case task(UUID)
+        case subTask(UUID)
+    }
+
+    private struct DaySelection: Hashable {
+        let item: LogItem
         let day: Date
     }
 
-    @State private var selectedCells: Set<TaskDaySelection> = []
+    @State private var selectedCells: Set<DaySelection> = []
+
+    // Expanded task IDs
+    @State private var expandedTasks: Set<UUID> = []
 
     // MARK: - Grid Configuration
 
-    private let taskColumnWidth: CGFloat = 150
+    private let taskColumnWidth: CGFloat = 180
     private let dayColumnWidth: CGFloat = 65
     private let rowHeight: CGFloat = 40
 
     private let calendar = Calendar.current
-
-    // MARK: - Date Configuration
 
     private var selectedDate: Date {
         calendar.startOfDay(for: days.last ?? Date())
@@ -74,7 +83,18 @@ struct TaskLogsView: View {
         }
     }
 
-    // MARK: - Completion Check
+    private func logFor(_ subTask: SubTask, on day: Date) -> SubTaskLog? {
+
+        subTaskLogs.first { log in
+            log.subTask?.id == subTask.id &&
+            calendar.isDate(
+                log.dateCompleted,
+                inSameDayAs: day
+            )
+        }
+    }
+
+    // MARK: - Completion Checks
 
     private func isCompleted(_ task: Task, on day: Date) -> Bool {
 
@@ -88,72 +108,147 @@ struct TaskLogsView: View {
         return logFor(task, on: day) != nil
     }
 
+    private func isCompleted(_ subTask: SubTask, on day: Date) -> Bool {
+
+        let date = calendar.startOfDay(for: day)
+        let today = calendar.startOfDay(for: .now)
+
+        guard date <= today else {
+            return false
+        }
+
+        return logFor(subTask, on: day) != nil
+    }
+
     // MARK: - Scheduled Check
 
     private func isScheduled(_ task: Task, on day: Date) -> Bool {
-        
-        /*
-         Checks if a task has been logged in the future.
-         If so, then flag it with isScheduled.
-         Should a task pass the day it was created,
-         isScheduled overrides it, which the user has to manually
-         tick off on the day.
-         */
-        
-        
-//        guard let log = logFor(task, on: day) else {
-//            return false
-//        }
-//
-//        let logDate = calendar.startOfDay(for: log.dateCompleted)
-//        let today = calendar.startOfDay(for: .now)
-//
-//        return (logDate > today &&
-//                log.createdAt < log.dateCompleted)
-        
+
         guard let log = logFor(task, on: day) else {
             return false
         }
 
         let logDate = calendar.startOfDay(for: log.dateCompleted)
         let today = calendar.startOfDay(for: .now)
-        
-        print ("lcadc", log.createdAt < log.dateCompleted)
-        print ("ldtday", logDate != today)
-        
-        print ("output", log.createdAt < log.dateCompleted && logDate != today)
 
-        return log.createdAt < log.dateCompleted && logDate != today
+        return log.createdAt < log.dateCompleted &&
+               logDate != today
     }
 
-    // MARK: - Cell Selection
+    // MARK: - Selection Checks
 
-    private func isSelected(_ task: Task, on day: Date) -> Bool {
+    private func isSelected(
+        _ item: LogItem,
+        on day: Date
+    ) -> Bool {
 
-        let selection = TaskDaySelection(
-            taskID: task.id,
+        let selection = DaySelection(
+            item: item,
             day: calendar.startOfDay(for: day)
         )
 
         return selectedCells.contains(selection)
     }
 
-    private func toggleCell(_ task: Task, on day: Date) {
+    private func addSelection(
+        _ item: LogItem,
+        on day: Date
+    ) {
 
-        // Prevent duplicate logs
+        selectedCells.insert(
+            DaySelection(
+                item: item,
+                day: calendar.startOfDay(for: day)
+            )
+        )
+    }
+
+    private func removeSelection(
+        _ item: LogItem,
+        on day: Date
+    ) {
+
+        selectedCells.remove(
+            DaySelection(
+                item: item,
+                day: calendar.startOfDay(for: day)
+            )
+        )
+    }
+
+    // MARK: - Parent Task Selection
+
+    private func toggleTask(_ task: Task, on day: Date) {
+
+        // Prevent changing an existing completion
         guard logFor(task, on: day) == nil else {
             return
         }
 
-        let selection = TaskDaySelection(
-            taskID: task.id,
-            day: calendar.startOfDay(for: day)
-        )
+        let item = LogItem.task(task.id)
 
-        if selectedCells.contains(selection) {
-            selectedCells.remove(selection)
+        if isSelected(item, on: day) {
+
+            // Untick parent and all selected subtasks
+            removeSelection(item, on: day)
+
+            for subTask in task.subtasks {
+                removeSelection(.subTask(subTask.id), on: day)
+            }
+
         } else {
-            selectedCells.insert(selection)
+
+            // Tick parent
+            addSelection(item, on: day)
+
+            // Automatically select all incomplete subtasks
+            for subTask in task.subtasks {
+
+                if logFor(subTask, on: day) == nil {
+                    addSelection(.subTask(subTask.id), on: day)
+                }
+            }
+        }
+    }
+
+    // MARK: - Individual SubTask Selection
+
+    private func toggleSubTask(
+        _ subTask: SubTask,
+        on day: Date
+    ) {
+
+        // Prevent duplicate completion
+        guard logFor(subTask, on: day) == nil else {
+            return
+        }
+
+        let item = LogItem.subTask(subTask.id)
+
+        if isSelected(item, on: day) {
+
+            removeSelection(item, on: day)
+
+            // A parent cannot remain selected if one of
+            // its subtasks has been manually unticked.
+            if let parent = subTask.task {
+                removeSelection(.task(parent.id), on: day)
+            }
+
+        } else {
+
+            addSelection(item, on: day)
+        }
+    }
+
+    // MARK: - Expand / Collapse
+
+    private func toggleExpanded(_ task: Task) {
+
+        if expandedTasks.contains(task.id) {
+            expandedTasks.remove(task.id)
+        } else {
+            expandedTasks.insert(task.id)
         }
     }
 
@@ -167,42 +262,201 @@ struct TaskLogsView: View {
 
         for selection in selectedCells {
 
-            // Find corresponding task
-            guard let task = tasks.first(where: {
-                $0.id == selection.taskID
-            }) else {
-                continue
-            }
+            switch selection.item {
 
-            // Prevent duplicate records
-            guard logFor(task, on: selection.day) == nil else {
-                continue
-            }
-            
-         
-            
-            let scheduled = isScheduled(task, on: selection.day)
-                
-            print(task)
-            print(selection.day)
-            
-            print("is scheduled", scheduled)
-            
-            let log = TaskLog(
-                task: task,
-                notes: "",
-                dateCompleted: selection.day,
-                isScheduled: scheduled
-            )
+            // MARK: Parent Task Log
 
-            modelContext.insert(log)
+            case .task(let id):
+
+                guard let task = tasks.first(where: {
+                    $0.id == id
+                }) else {
+                    continue
+                }
+
+                guard logFor(task, on: selection.day) == nil else {
+                    continue
+                }
+
+                let log = TaskLog(
+                    task: task,
+                    notes: "",
+                    dateCompleted: selection.day,
+                    isScheduled: isScheduled(task, on: selection.day)
+                )
+
+                modelContext.insert(log)
+
+            // MARK: SubTask Log
+
+            case .subTask(let id):
+
+                guard let subTask = tasks
+                    .flatMap({ $0.subtasks })
+                    .first(where: { $0.id == id })
+                else {
+                    continue
+                }
+
+                guard logFor(subTask, on: selection.day) == nil else {
+                    continue
+                }
+
+                let log = SubTaskLog(
+                    subTask: subTask,
+                    notes: "",
+                    dateCompleted: selection.day
+                )
+
+                modelContext.insert(log)
+            }
         }
 
         do {
+
             try modelContext.save()
+
             selectedCells.removeAll()
+
         } catch {
-            print("Failed to save task logs: \(error)")
+
+            print("Failed to save logs: \(error)")
+        }
+    }
+
+    // MARK: - Task Name Cell
+
+    private func taskNameCell(_ task: Task) -> some View {
+
+        HStack(spacing: 6) {
+
+            Button {
+                toggleExpanded(task)
+            } label: {
+
+                Image(
+                    systemName: expandedTasks.contains(task.id)
+                        ? "chevron.down"
+                        : "chevron.right"
+                )
+                .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(width: 18)
+            }
+            .buttonStyle(.plain)
+
+            Text(
+                task.subtasks.isEmpty
+                    ? task.name
+                    : "\(task.name) (\(task.subtasks.count))"
+            )
+            .font(.subheadline)
+            .bold()
+                .lineLimit(1)
+
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 6)
+        .frame(
+            width: taskColumnWidth,
+            height: rowHeight
+        )
+        .background(
+            Color(
+                hex: task.category?.colorHex ?? "#808080"
+            ).opacity(0.8)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 6))
+    }
+
+    // MARK: - SubTask Name Cell
+
+    private func subTaskNameCell(_ subTask: SubTask) -> some View {
+
+        HStack(spacing: 6) {
+
+            Text("↳")
+                .foregroundStyle(.secondary)
+
+            Text(subTask.name)
+                .font(.caption)
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+
+            Spacer(minLength: 0)
+        }
+        .padding(.leading, 12)
+        .padding(.trailing, 6)
+        .frame(
+            width: taskColumnWidth,
+            height: rowHeight
+        )
+        .background(Color.gray.opacity(0.10))
+        .clipShape(RoundedRectangle(cornerRadius: 6))
+    }
+
+    // MARK: - Completion Cell
+
+    @ViewBuilder
+    private func completionCell(
+        _ item: LogItem,
+        on day: Date,
+        completed: Bool,
+        scheduled: Bool = false,
+        toggle: @escaping () -> Void
+    ) -> some View {
+
+        let selected = isSelected(item, on: day)
+
+        if scheduled {
+
+            Image(systemName: "hourglass")
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(.orange)
+                .frame(
+                    width: dayColumnWidth,
+                    height: rowHeight
+                )
+                .background(Color.orange.opacity(0.12))
+                .clipShape(RoundedRectangle(cornerRadius: 6))
+
+        } else if completed {
+
+            Image(systemName: "checkmark")
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(.green)
+                .frame(
+                    width: dayColumnWidth,
+                    height: rowHeight
+                )
+                .background(Color.green.opacity(0.12))
+                .clipShape(RoundedRectangle(cornerRadius: 6))
+
+        } else {
+
+            Button(action: toggle) {
+
+                Image(
+                    systemName: selected
+                        ? "checkmark.square.fill"
+                        : "square"
+                )
+                .font(.system(size: 17, weight: .medium))
+                .foregroundStyle(
+                    selected ? .blue : .secondary
+                )
+                .frame(
+                    width: dayColumnWidth,
+                    height: rowHeight
+                )
+                .background(
+                    selected
+                        ? Color.blue.opacity(0.12)
+                        : Color.red.opacity(0.06)
+                )
+                .clipShape(RoundedRectangle(cornerRadius: 6))
+            }
+            .buttonStyle(.plain)
         }
     }
 
@@ -211,8 +465,6 @@ struct TaskLogsView: View {
     var body: some View {
 
         VStack(alignment: .leading, spacing: 15) {
-
-            // MARK: - Historical Grid
 
             ScrollView(.vertical) {
 
@@ -224,7 +476,7 @@ struct TaskLogsView: View {
                         verticalSpacing: 8
                     ) {
 
-                        // MARK: - Header Row
+                        // MARK: Header
 
                         GridRow {
 
@@ -258,107 +510,61 @@ struct TaskLogsView: View {
                             }
                         }
 
-                        // MARK: - Task Rows
+                        // MARK: Task and SubTask Rows
 
                         ForEach(sortedTasks) { task in
 
+                            // Parent Task
+
                             GridRow {
 
-                                // Task Name
-
-                                Text(task.name)
-                                    .font(.subheadline)
-                                    .fontWeight(.bold)
-                                    .foregroundStyle(.white)
-                                    .padding(.horizontal, 8)
-                                    .frame(
-                                        width: taskColumnWidth,
-                                        height: rowHeight,
-                                        alignment: .leading
-                                    )
-                                    .background(
-                                        Color(
-                                            hex: task.category?.colorHex
-                                                ?? "#808080"
-                                        ).opacity(0.8)
-                                    )
-                                    .clipShape(
-                                        RoundedRectangle(cornerRadius: 6)
-                                    )
-
-                                // MARK: - Daily Checkboxes
+                                taskNameCell(task)
 
                                 ForEach(days, id: \.self) { day in
 
-                                    let completed = isCompleted(task, on: day)
-                                    let scheduled = isScheduled(task, on: day)
-                                    let selected = isSelected(task, on: day)
+                                    completionCell(
+                                        .task(task.id),
+                                        on: day,
+                                        completed: isCompleted(task, on: day),
+                                        scheduled: isScheduled(task, on: day)
+                                    ) {
+                                        toggleTask(task, on: day)
+                                    }
+                                }
+                            }
 
-                                    // Existing log indicators
+                            // Child SubTasks
 
-                                    if scheduled {
+                            if expandedTasks.contains(task.id) {
 
-                                        Image(systemName: "hourglass")
-                                            .font(.system(size: 13, weight: .bold))
-                                            .foregroundStyle(.orange)
-                                            .frame(
-                                                width: dayColumnWidth,
-                                                height: rowHeight
-                                            )
-                                            .background(
-                                                Color.orange.opacity(0.12)
-                                            )
-                                            .clipShape(
-                                                RoundedRectangle(cornerRadius: 6)
-                                            )
+                                ForEach(
+                                    task.subtasks.sorted {
+                                        $0.name.localizedStandardCompare(
+                                            $1.name
+                                        ) == .orderedAscending
+                                    }
+                                ) { subTask in
 
-                                    } else if completed {
+                                    GridRow {
 
-                                        Image(systemName: "checkmark")
-                                            .font(.system(size: 13, weight: .bold))
-                                            .foregroundStyle(.green)
-                                            .frame(
-                                                width: dayColumnWidth,
-                                                height: rowHeight
-                                            )
-                                            .background(
-                                                Color.green.opacity(0.12)
-                                            )
-                                            .clipShape(
-                                                RoundedRectangle(cornerRadius: 6)
-                                            )
+                                        subTaskNameCell(subTask)
 
-                                    } else {
+                                        ForEach(days, id: \.self) { day in
 
-                                        // Interactive checkbox
-
-                                        Button {
-                                            toggleCell(task, on: day)
-                                        } label: {
-
-                                            Image(
-                                                systemName: selected
-                                                    ? "checkmark.square.fill"
-                                                    : "square"
-                                            )
-                                            .font(.system(size: 17, weight: .medium))
-                                            .foregroundStyle(
-                                                selected ? .blue : .secondary
-                                            )
-                                            .frame(
-                                                width: dayColumnWidth,
-                                                height: rowHeight
-                                            )
-                                            .background(
-                                                selected
-                                                    ? Color.blue.opacity(0.12)
-                                                    : Color.red.opacity(0.06)
-                                            )
-                                            .clipShape(
-                                                RoundedRectangle(cornerRadius: 6)
-                                            )
+                                            completionCell(
+                                                .subTask(subTask.id),
+                                                on: day,
+                                                completed: isCompleted(
+                                                    subTask,
+                                                    on: day
+                                                )
+                                            ) {
+                                                toggleSubTask(
+                                                    subTask,
+                                                    on: day
+                                                )
+                                            }
                                         }
-                                        .buttonStyle(.plain)
                                     }
                                 }
                             }
@@ -370,7 +576,7 @@ struct TaskLogsView: View {
 
             Divider()
 
-            // MARK: - Submit Button
+            // MARK: Submit Button
 
             Button {
                 submitTasks()
@@ -394,9 +600,7 @@ struct TaskLogsView: View {
                 .frame(height: 50)
                 .background(.blue)
                 .foregroundStyle(.white)
-                .clipShape(
-                    RoundedRectangle(cornerRadius: 10)
-                )
+                .clipShape(RoundedRectangle(cornerRadius: 10))
             }
             .disabled(selectedCells.isEmpty)
             .opacity(selectedCells.isEmpty ? 0.5 : 1)

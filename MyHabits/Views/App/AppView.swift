@@ -355,9 +355,11 @@ struct AppView: View {
     
     private func resetData() {
 
+        deleteAll(SubTaskLog.self)
+        deleteAll(TaskLog.self)
+        deleteAll(SubTask.self)
         deleteAll(Task.self)
         deleteAll(TaskCategory.self)
-        deleteAll(TaskLog.self)
 
         do {
             try modelContext.save()
@@ -365,6 +367,7 @@ struct AppView: View {
             print("Failed to save reset: \(error)")
         }
     }
-
+    
+    
 }
 

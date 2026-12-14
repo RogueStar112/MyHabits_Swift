@@ -7,13 +7,13 @@ import SwiftData
             ContentView()
         }
         
-        .modelContainer(
-        for: [
+        .modelContainer(for: [
             Task.self,
             TaskCategory.self,
-            TaskLog.self
-        ]
-        )
+            SubTask.self,
+            TaskLog.self,
+            SubTaskLog.self
+        ])
     }
     
     

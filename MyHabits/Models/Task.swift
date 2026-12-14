@@ -3,17 +3,25 @@ import SwiftData
 
 @Model
 class Task {
+
     var id: UUID
     var name: String
-    
+
+    // A task belongs to one optional category
     var category: TaskCategory?
 
+    // One task has many subtasks
+    @Relationship(
+        deleteRule: .cascade,
+        inverse: \SubTask.task
+    )
+    var subtasks: [SubTask] = []
+
     init(
-        id: UUID = UUID(),
         name: String,
         category: TaskCategory? = nil
     ) {
-        self.id = id
+        self.id = UUID()
         self.name = name
         self.category = category
     }
