@@ -10,11 +10,13 @@ class SubTaskLog {
     var dateCompleted: Date
     var createdAt: Date
     var updatedAt: Date
+    var isScheduled: Bool?
 
     init(
         subTask: SubTask? = nil,
         notes: String? = nil,
-        dateCompleted: Date
+        dateCompleted: Date,
+        isScheduled: Bool = false
     ) {
         self.id = UUID()
         self.subTask = subTask
@@ -22,5 +24,6 @@ class SubTaskLog {
         self.dateCompleted = dateCompleted
         self.createdAt = .now
         self.updatedAt = .now
+        self.isScheduled = isScheduled
     }
 }

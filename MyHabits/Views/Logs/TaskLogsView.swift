@@ -134,6 +134,19 @@ struct TaskLogsView: View {
         return log.createdAt < log.dateCompleted &&
                logDate != today
     }
+    
+    private func isScheduled(_ subTask: SubTask, on day: Date) -> Bool {
+
+        guard let log = logFor(subTask, on: day) else {
+            return false
+        }
+
+        let logDate = calendar.startOfDay(for: log.dateCompleted)
+        let today = calendar.startOfDay(for: .now)
+
+        return log.createdAt < log.dateCompleted &&
+               logDate != today
+    }
 
     // MARK: - Selection Checks
 
@@ -218,7 +231,7 @@ struct TaskLogsView: View {
         on day: Date
     ) {
 
-        // Prevent duplicate completion
+        // Prevent changing an existing completion
         guard logFor(subTask, on: day) == nil else {
             return
         }
@@ -227,17 +240,18 @@ struct TaskLogsView: View {
 
         if isSelected(item, on: day) {
 
+            // Untick subtask
             removeSelection(item, on: day)
-
-            // A parent cannot remain selected if one of
-            // its subtasks has been manually unticked.
-            if let parent = subTask.task {
-                removeSelection(.task(parent.id), on: day)
-            }
 
         } else {
 
+            // Tick subtask
             addSelection(item, on: day)
+        }
+
+        // Automatically update parent completion
+        if let parent = subTask.task {
+            updateParentCompletion(parent, on: day)
         }
     }
 
@@ -367,6 +381,14 @@ struct TaskLogsView: View {
             ).opacity(0.8)
         )
         .clipShape(RoundedRectangle(cornerRadius: 6))
+        
+        .contextMenu {
+            Button(role: .destructive) {
+                modelContext.delete(task)
+            } label: {
+                Label("Delete Task", systemImage: "trash")
+            }
+        }
     }
 
     // MARK: - SubTask Name Cell
@@ -393,6 +415,16 @@ struct TaskLogsView: View {
         )
         .background(Color.gray.opacity(0.10))
         .clipShape(RoundedRectangle(cornerRadius: 6))
+        
+        .contextMenu {
+            Button(role: .destructive) {
+                modelContext.delete(subTask)
+            } label: {
+                Label("Delete Subtask", systemImage: "trash")
+            }
+        }
+        
+        
     }
 
     // MARK: - Completion Cell
@@ -459,6 +491,40 @@ struct TaskLogsView: View {
             .buttonStyle(.plain)
         }
     }
+    
+    // MARK: - Synchronise Parent Completion
+
+    private func updateParentCompletion(
+        _ parent: Task,
+        on day: Date
+    ) {
+
+        guard !parent.subtasks.isEmpty else {
+            return
+        }
+
+        let allCompleted = parent.subtasks.allSatisfy { subTask in
+
+            // Either already saved or selected for submission
+            logFor(subTask, on: day) != nil ||
+            isSelected(.subTask(subTask.id), on: day)
+        }
+
+        let parentItem = LogItem.task(parent.id)
+
+        if allCompleted {
+
+            // Automatically tick parent
+            if logFor(parent, on: day) == nil {
+                addSelection(parentItem, on: day)
+            }
+
+        } else {
+
+            // Untick parent if any subtask is incomplete
+            removeSelection(parentItem, on: day)
+        }
+    }
 
     // MARK: - View
 
@@ -519,6 +585,7 @@ struct TaskLogsView: View {
                             GridRow {
 
                                 taskNameCell(task)
+                                
 
                                 ForEach(days, id: \.self) { day in
 
@@ -557,7 +624,8 @@ struct TaskLogsView: View {
                                                 completed: isCompleted(
                                                     subTask,
                                                     on: day
-                                                )
+                                                ),
+                                                scheduled: isScheduled(subTask, on: day)
                                             ) {
                                                 toggleSubTask(
                                                     subTask,

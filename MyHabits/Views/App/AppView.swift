@@ -221,14 +221,14 @@ struct AppView: View {
                     .cornerRadius(5)
                     
                     
-                    Button("Log Tasks") {
-                        
-                    }
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 44)
-                    .background(Color(red: 0, green: 0, blue: 0.5))
-                    .foregroundStyle(.white)
-                    .cornerRadius(5)
+//                    Button("Log Tasks") {
+//                        
+//                    }
+//                    .frame(maxWidth: .infinity)
+//                    .frame(height: 44)
+//                    .background(Color(red: 0, green: 0, blue: 0.5))
+//                    .foregroundStyle(.white)
+//                    .cornerRadius(5)
             
                     
                     Button("View Tasks") {
@@ -242,6 +242,7 @@ struct AppView: View {
                     
                     
                 }
+                .padding(.horizontal, 5)
                 
                 Button("Create Subtasks") {
                     onSubTasksCreate()
