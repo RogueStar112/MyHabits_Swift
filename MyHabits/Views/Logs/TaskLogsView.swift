@@ -23,6 +23,11 @@ struct TaskLogsView: View {
         case task(UUID)
         case subTask(UUID)
     }
+    
+    private enum SearchLogResult {
+        case task(TaskLog)
+        case subTask(SubTaskLog)
+    }
 
     private struct DaySelection: Hashable {
         let item: LogItem
@@ -93,6 +98,55 @@ struct TaskLogsView: View {
             )
         }
     }
+    
+    private func searchLog(_ item: LogItem, on day: Date) -> SearchLogResult? {
+
+        switch item {
+
+        case .task(let id):
+            guard let log = taskLogs.first(where: {
+                $0.task?.id == id &&
+                calendar.isDate($0.dateCompleted, inSameDayAs: day)
+            }) else {
+                return nil
+            }
+
+            return .task(log)
+
+        case .subTask(let id):
+            guard let log = subTaskLogs.first(where: {
+                $0.subTask?.id == id &&
+                calendar.isDate($0.dateCompleted, inSameDayAs: day)
+            }) else {
+                return nil
+            }
+
+            return .subTask(log)
+        }
+    }
+    
+    private func deleteLog(_ item: LogItem, on day: Date) {
+
+        guard let log = searchLog(item, on: day) else {
+            return
+        }
+
+        switch log {
+
+        case .task(let taskLog):
+            modelContext.delete(taskLog)
+
+        case .subTask(let subTaskLog):
+            modelContext.delete(subTaskLog)
+        }
+
+        do {
+            try modelContext.save()
+        } catch {
+            print("Failed to delete log: \(error)")
+        }
+    }
+    
 
     // MARK: - Completion Checks
 
@@ -223,6 +277,8 @@ struct TaskLogsView: View {
             }
         }
     }
+    
+    
 
     // MARK: - Individual SubTask Selection
 
@@ -440,6 +496,8 @@ struct TaskLogsView: View {
 
         let selected = isSelected(item, on: day)
 
+        let selectedLog = searchLog(item, on: day)
+        
         if scheduled {
 
             Image(systemName: "hourglass")
@@ -451,6 +509,14 @@ struct TaskLogsView: View {
                 )
                 .background(Color.orange.opacity(0.12))
                 .clipShape(RoundedRectangle(cornerRadius: 6))
+                .contextMenu {
+                    Button(role: .destructive) {
+                        deleteLog(item, on: day)
+                    } label: {
+                        Label("Delete Log", systemImage: "trash")
+                    }
+                }
+            
 
         } else if completed {
 
@@ -463,6 +529,14 @@ struct TaskLogsView: View {
                 )
                 .background(Color.green.opacity(0.12))
                 .clipShape(RoundedRectangle(cornerRadius: 6))
+                .contextMenu {
+                    Button(role: .destructive) {
+                        deleteLog(item, on: day)
+                    } label: {
+                        Label("Delete Log", systemImage: "trash")
+                    }
+                }
+            
 
         } else {
 
@@ -546,7 +620,7 @@ struct TaskLogsView: View {
 
                         GridRow {
 
-                            Text("TASK")
+                            Text("TASK LOG")
                                 .font(.caption)
                                 .fontWeight(.bold)
                                 .frame(

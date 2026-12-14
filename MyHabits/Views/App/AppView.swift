@@ -3,9 +3,10 @@ import SwiftUI
 import SwiftData
 import Playgrounds
 
-
 struct AppView: View {
-    
+
+    // MARK: - Navigation
+
     let onBack: () -> Void
     let onTasks: () -> Void
     let onTasksCreate: () -> Void
@@ -13,13 +14,27 @@ struct AppView: View {
     let onCategoriesView: () -> Void
     let onEdit: (Task) -> Void
     let onSubTasksCreate: () -> Void
-    
+
+    // MARK: - SwiftData
+
     @Query private var categories: [TaskCategory]
     @Query private var tasks: [Task]
     @Query private var taskslogs: [TaskLog]
-    
+
+    @Environment(\.modelContext) private var modelContext
+
+    // MARK: - State
+
     @State private var resetAlert = false
-    
+    @State private var selectedDay = Date()
+
+    @State private var categoryName = ""
+    @State private var categoryColor = Color.blue
+
+    @State private var selectedTasks: Set<UUID> = []
+
+    // MARK: - Date Properties
+
     private var days: [Date] {
 
         let calendar = Calendar.current
@@ -33,8 +48,6 @@ struct AppView: View {
             )
         }
     }
-    
-    @State private var selectedDay = Date()
 
     private var relativeDay: String {
 
@@ -54,6 +67,7 @@ struct AppView: View {
     }
 
     private var selectedDayDisplay: String {
+
         selectedDay.formatted(
             Date.FormatStyle()
                 .weekday(.abbreviated)
@@ -62,238 +76,236 @@ struct AppView: View {
                 .locale(Locale(identifier: "en_GB"))
         )
     }
-    
-//    var selectedDayOfTheWeekDisplay = selectedDay.formatted(
-//        
-        
-    
 
-    @Environment(\.modelContext) private var modelContext
-    @State private var categoryName = ""
-    @State private var categoryColor = Color.blue
-    
-    @State private var selectedTasks: Set<UUID> = []
-    
-    
-    
+    // MARK: - Body
+
     var body: some View {
-        VStack() {
-//            Text("MAIN MENU")
-//                .font(.largeTitle)
-//                .bold()
-            
-            // Relative day
-            Text(relativeDay)
-                .font(.headline)
-                .fontWeight(.bold)
 
-            
-            // Date navigation
-                HStack(spacing: 16) {
+        ScrollView(.vertical, showsIndicators: true) {
 
-                    // Previous day
-                    Button {
-                        if let date = Calendar.current.date(
-                            byAdding: .day,
-                            value: -1,
-                            to: selectedDay
-                        ) {
-                            selectedDay = date
-                        }
-                    } label: {
-                        Image(systemName: "chevron.left")
-                            .font(.system(size: 14, weight: .bold))
-                    }
+            VStack(spacing: 20) {
 
-                    Spacer()
+                // MARK: Date Navigation
 
-                    // Selected date
-                    DatePicker(
-                        "",
-                        selection: $selectedDay,
-                        displayedComponents: .date
-                    )
-                    .labelsHidden()
-                    .datePickerStyle(.compact)
+                VStack(spacing: 10) {
 
-                    Spacer()
+                    Text(relativeDay)
+                        .font(.headline)
+                        .fontWeight(.bold)
 
-                    // Next day
-                    Button {
-                        if let date = Calendar.current.date(
-                            byAdding: .day,
-                            value: 1,
-                            to: selectedDay
-                        ) {
-                            selectedDay = date
-                        }
-                    } label: {
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 14, weight: .bold))
-                    }
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 10)
-                .frame(maxWidth: .infinity)
-                .background(Color.gray.opacity(0.1))
-                .clipShape(RoundedRectangle(cornerRadius: 12))
-            
-            VStack {
-//                HStack {
-//                    Text("CATEGORIES")
-//                        .padding(10)
-//                        .font(.largeTitle)
-//                        .bold()
-//
-//                    Spacer()
-//                }
-                
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack() {
-                        ForEach(categories) { category in
+                    HStack(spacing: 16) {
 
-                            HStack(spacing: 0) {
+                        // Previous day
 
-                                Text(category.name)
-                                    .font(.headline)
-                                
-                                Spacer()
-                                
-                                Button(role: .destructive) {
-                                    modelContext.delete(category)
-                                } label: {
-                                    Image(systemName: "trash")
-                                }
-                            
+                        Button {
+                            if let date = Calendar.current.date(
+                                byAdding: .day,
+                                value: -1,
+                                to: selectedDay
+                            ) {
+                                selectedDay = date
                             }
-                            .padding()
-                            .frame(width: 160, height: 40)
-                            .background(Color(hex: category.colorHex).opacity(0.8))
-                            .clipShape(RoundedRectangle(cornerRadius: 10))
+                        } label: {
+                            Image(systemName: "chevron.left")
+                                .font(.system(size: 14, weight: .bold))
+                        }
+
+                        Spacer()
+
+                        // Selected date
+
+                        DatePicker(
+                            "",
+                            selection: $selectedDay,
+                            displayedComponents: .date
+                        )
+                        .labelsHidden()
+                        .datePickerStyle(.compact)
+
+                        Spacer()
+
+                        // Next day
+
+                        Button {
+                            if let date = Calendar.current.date(
+                                byAdding: .day,
+                                value: 1,
+                                to: selectedDay
+                            ) {
+                                selectedDay = date
+                            }
+                        } label: {
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 14, weight: .bold))
                         }
                     }
-                    .padding(.horizontal)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .frame(maxWidth: .infinity)
+                    .background(Color.gray.opacity(0.1))
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
                 }
 
-                HStack(spacing: 15) {
+                // MARK: Categories
 
-                    Button("Create Category") {
-                        onCategories()
-                    }
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 44)
-                    .background(Color(red: 0, green: 0, blue: 0.5))
-                    .foregroundStyle(.white)
-                    .cornerRadius(5)
+                VStack(spacing: 15) {
 
-                    Button("View Category") {
-                        onCategoriesView()
+                    HStack(spacing: 15) {
+
+                        Button("Create Category") {
+                            onCategories()
+                        }
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 44)
+                        .background(
+                            Color(red: 0, green: 0, blue: 0.5)
+                        )
+                        .foregroundStyle(.white)
+                        .cornerRadius(5)
+
+                        Button("View Category") {
+                            onCategoriesView()
+                        }
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 44)
+                        .background(
+                            Color(red: 0, green: 0, blue: 0.5)
+                        )
+                        .foregroundStyle(.white)
+                        .cornerRadius(5)
+                    }
+                    .padding(.horizontal, 5)
+
+                    // Upcoming Events
+
+                    UpcomingEventsView()
+
+                    // Category List
+
+                    ScrollView(.horizontal, showsIndicators: false) {
+
+                        HStack {
+
+                            ForEach(categories) { category in
+
+                                HStack(spacing: 0) {
+
+                                    Text(category.name)
+                                        .font(.headline)
+
+                                    Spacer()
+
+                                    Button(role: .destructive) {
+                                        modelContext.delete(category)
+                                    } label: {
+                                        Image(systemName: "trash")
+                                    }
+                                }
+                                .padding()
+                                .frame(width: 160, height: 40)
+                                .background(
+                                    Color(hex: category.colorHex)
+                                        .opacity(0.8)
+                                )
+                                .clipShape(
+                                    RoundedRectangle(cornerRadius: 10)
+                                )
+                            }
+                        }
+                        .padding(.horizontal)
+                    }
+                }
+
+                // MARK: Task Logs
+
+                VStack(spacing: 15) {
+
+                    TaskLogsView(
+                        tasks: tasks,
+                        days: days
+                    )
+
+                    // Task Navigation
+
+                    HStack(spacing: 15) {
+
+                        Button("Create Tasks") {
+                            onTasksCreate()
+                        }
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 44)
+                        .background(
+                            Color(red: 0, green: 0, blue: 0.5)
+                        )
+                        .foregroundStyle(.white)
+                        .cornerRadius(5)
+
+                        Button("View Tasks") {
+                            onTasks()
+                        }
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 44)
+                        .background(
+                            Color(red: 0, green: 0, blue: 0.5)
+                        )
+                        .foregroundStyle(.white)
+                        .cornerRadius(5)
+                    }
+                    .padding(.horizontal, 5)
+
+                    // Subtask Navigation
+
+                    Button("Create Subtasks") {
+                        onSubTasksCreate()
                     }
                     .frame(maxWidth: .infinity)
                     .frame(height: 44)
-                    .background(Color(red: 0, green: 0, blue: 0.5))
+                    .background(
+                        Color(red: 0, green: 0, blue: 0.5)
+                    )
                     .foregroundStyle(.white)
                     .cornerRadius(5)
+                    .padding(.horizontal, 5)
                 }
-                .padding(.horizontal, 5)
-            }
-            
-            
-            
-            // app arrangements
-            VStack {
-                
-                
-                
-                TaskLogsView(tasks: tasks, days: days)
-                
-                
-                HStack(spacing: 15) {
-                    
-                    Button("Create Tasks") {
-                        onTasksCreate()
+
+                // MARK: Bottom Navigation
+
+                HStack {
+
+                    Spacer()
+
+                    Button("Back to Onboarding") {
+                        onBack()
                     }
-                    
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 44)
-                    .background(Color(red: 0, green: 0, blue: 0.5))
-                    .foregroundStyle(.white)
-                    .cornerRadius(5)
-                    
-                    
-//                    Button("Log Tasks") {
-//                        
-//                    }
-//                    .frame(maxWidth: .infinity)
-//                    .frame(height: 44)
-//                    .background(Color(red: 0, green: 0, blue: 0.5))
-//                    .foregroundStyle(.white)
-//                    .cornerRadius(5)
-            
-                    
-                    Button("View Tasks") {
-                        onTasks()
-                    }
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 44)
-                    .background(Color(red: 0, green: 0, blue: 0.5))
-                    .foregroundStyle(.white)
-                    .cornerRadius(5)
-                    
-                    
-                }
-                .padding(.horizontal, 5)
-                
-                Button("Create Subtasks") {
-                    onSubTasksCreate()
-                }
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 44)
-                    .background(Color(red: 0, green: 0, blue: 0.5))
-                    .foregroundStyle(.white)
-                    .cornerRadius(5)
-                .padding(.horizontal, 5)
-            }
-        
-//
-            Spacer()
-                
-//            Text("Copyright Azuritelakes")
-            
-            HStack {
-                
-                Spacer()
-                
-                Button("Back to Onboarding") {
-                    onBack()
-                }
-                
-                Spacer()
-           
-            
-                Button("Reset Data", role: .destructive) {
-                    resetAlert = true
-                }
-                .alert("Are you sure you want to reset your data?",
-                       isPresented: $resetAlert) {
+
+                    Spacer()
 
                     Button("Reset Data", role: .destructive) {
-                        resetData()
+                        resetAlert = true
+                    }
+                    .alert(
+                        "Are you sure you want to reset your data?",
+                        isPresented: $resetAlert
+                    ) {
+
+                        Button("Reset Data", role: .destructive) {
+                            resetData()
+                        }
+
+                        Button("Cancel", role: .cancel) {}
+
+                    } message: {
+                        Text(
+                            "This will permanently delete all your data. There is no undo."
+                        )
                     }
 
-                    Button("Cancel", role: .cancel) {}
-
-                } message: {
-                    Text("This will permanently delete all your data. There is no undo.")
+                    Spacer()
                 }
-                
-                Spacer()
             }
-            
-            
+            .padding()
+            .frame(maxWidth: .infinity)
         }
-//        .padding()
-//        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background {
             LinearGradient(
                 colors: [.green, .white],
@@ -302,58 +314,62 @@ struct AppView: View {
             )
             .ignoresSafeArea()
         }
-        
-        
     }
+
     // MARK: - Toggle Selection
 
-      private func toggleTask(_ task: Task) {
+    private func toggleTask(_ task: Task) {
 
-          if selectedTasks.contains(task.id) {
-              selectedTasks.remove(task.id)
-          } else {
-              selectedTasks.insert(task.id)
-          }
-      }
+        if selectedTasks.contains(task.id) {
+            selectedTasks.remove(task.id)
+        } else {
+            selectedTasks.insert(task.id)
+        }
+    }
 
-      // MARK: - Delete Task
+    // MARK: - Delete Task
 
-      private func deleteTask(_ task: Task) {
+    private func deleteTask(_ task: Task) {
 
-          selectedTasks.remove(task.id)
-          modelContext.delete(task)
-      }
+        selectedTasks.remove(task.id)
+        modelContext.delete(task)
+    }
 
-      // MARK: - Submit Task Logs
+    // MARK: - Submit Task Logs
 
-      private func submitTasks() {
+    private func submitTasks() {
 
-          let completedTasks = tasks.filter {
-              selectedTasks.contains($0.id)
-          }
+        let completedTasks = tasks.filter {
+            selectedTasks.contains($0.id)
+        }
 
-          for task in completedTasks {
+        for task in completedTasks {
 
-              let log = TaskLog(
-                  task: task,
-                  notes: "",
-                  dateCompleted: selectedDay
-              )
+            let log = TaskLog(
+                task: task,
+                notes: "",
+                dateCompleted: selectedDay
+            )
 
-              modelContext.insert(log)
-          }
+            modelContext.insert(log)
+        }
 
-          selectedTasks.removeAll()
-      }
-    
+        selectedTasks.removeAll()
+    }
+
+    // MARK: - Delete All Records
+
     private func deleteAll<T: PersistentModel>(_ model: T.Type) {
+
         do {
             try modelContext.delete(model: model)
         } catch {
             print("Failed to delete \(model): \(error)")
         }
     }
-    
+
+    // MARK: - Reset Data
+
     private func resetData() {
 
         deleteAll(SubTaskLog.self)
@@ -368,7 +384,4 @@ struct AppView: View {
             print("Failed to save reset: \(error)")
         }
     }
-    
-    
 }
-
